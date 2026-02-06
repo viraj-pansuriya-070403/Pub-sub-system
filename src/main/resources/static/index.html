@@ -184,7 +184,13 @@
                 return;
             }
 
-            ws = new WebSocket('ws://localhost:8080/ws');
+            // Automatically detect WebSocket URL based on current page
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const host = window.location.host;
+            const wsUrl = `${protocol}//${host}/ws`;
+            
+            log(`🔌 Connecting to ${wsUrl}...`, 'info');
+            ws = new WebSocket(wsUrl);
 
             ws.onopen = () => {
                 log('✅ WebSocket connected', 'success');

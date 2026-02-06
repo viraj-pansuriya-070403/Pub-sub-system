@@ -2,13 +2,19 @@
 
 Interactive web interface for testing the Pub/Sub system.
 
+**🌐 Live Demo:** [https://pub-sub-system.onrender.com](https://pub-sub-system.onrender.com)
+
 ---
 
 ## 🌐 Accessing the UI
 
-**URL:** `http://localhost:8080`
+**Live Demo:** [https://pub-sub-system.onrender.com](https://pub-sub-system.onrender.com)
+
+**Local URL:** `http://localhost:8080`
 
 The web UI is automatically available when the application is running.
+
+**Try it now without installation!** Just open the live demo link above.
 
 ---
 

@@ -2,13 +2,23 @@
 
 Complete API reference with examples for testing with Postman, curl, or any HTTP client.
 
+**🌐 Live API:** [https://pub-sub-system.onrender.com](https://pub-sub-system.onrender.com)
+
 ---
 
-## Base URL
+## Base URLs
 
+**Live (Production):**
+```
+https://pub-sub-system.onrender.com
+```
+
+**Local (Development):**
 ```
 http://localhost:8080
 ```
+
+**Note:** Use the live URL to test without installing anything!
 
 ---
 
@@ -60,7 +70,13 @@ http://localhost:8080
 
 **cURL Example:**
 ```bash
+# Local
 curl -X POST http://localhost:8080/topics \
+  -H "Content-Type: application/json" \
+  -d '{"name": "orders"}'
+
+# Live
+curl -X POST https://pub-sub-system.onrender.com/topics \
   -H "Content-Type: application/json" \
   -d '{"name": "orders"}'
 ```
@@ -172,12 +188,17 @@ curl http://localhost:8080/stats
 
 ### Connection
 
-**URL:** `ws://localhost:8080/ws`
+**Local URL:** `ws://localhost:8080/ws`  
+**Live URL:** `wss://pub-sub-system.onrender.com/ws`
 
 **Connect with wscat:**
 ```bash
+# Local
 npm install -g wscat
 wscat -c ws://localhost:8080/ws
+
+# Live
+wscat -c wss://pub-sub-system.onrender.com/ws
 ```
 
 ---

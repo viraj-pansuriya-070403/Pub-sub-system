@@ -2,6 +2,8 @@
 
 A high-performance, thread-safe pub/sub system built with Java Spring Boot. Features WebSocket-based real-time messaging and REST API for topic management.
 
+**🌐 Live Demo:** [https://pub-sub-system.onrender.com](https://pub-sub-system.onrender.com)
+
 ---
 
 ## 🚀 Features
@@ -26,6 +28,26 @@ A high-performance, thread-safe pub/sub system built with Java Spring Boot. Feat
 ---
 
 ## 🏃 Quick Start
+
+### Live Demo
+
+**Try it now:** [https://pub-sub-system.onrender.com](https://pub-sub-system.onrender.com)
+
+No installation needed! The application is deployed and ready to use.
+
+**Quick Test:**
+```bash
+# Health check
+curl https://pub-sub-system.onrender.com/health
+
+# Create a topic
+curl -X POST https://pub-sub-system.onrender.com/topics \
+  -H "Content-Type: application/json" \
+  -d '{"name": "demo"}'
+
+# List topics
+curl https://pub-sub-system.onrender.com/topics
+```
 
 ### Option 1: Run Locally
 
@@ -70,10 +92,9 @@ The Dockerfile is optimized for cloud deployment platforms. It uses Maven from t
 1. Push your code to GitHub
 2. Connect your repository to the platform
 3. The platform will automatically detect the Dockerfile
-4. Set environment variable (if needed): `PORT=8080`
-5. Deploy!
+4. Deploy!
 
-**Note:** The Dockerfile uses `mvn` from the Maven Docker image, not the local `mvnw` wrapper, making it compatible with all deployment platforms.
+**Note:** The application runs on port 8080. Most platforms automatically map their external port to your app's port 8080.
 
 ---
 
@@ -87,6 +108,8 @@ The Dockerfile is optimized for cloud deployment platforms. It uses Maven from t
 
 ## 🔌 API Overview
 
+**Live API Base URL:** `https://pub-sub-system.onrender.com`
+
 ### REST API Endpoints
 
 | Method | Endpoint | Description |
@@ -99,7 +122,8 @@ The Dockerfile is optimized for cloud deployment platforms. It uses Maven from t
 
 ### WebSocket Endpoint
 
-**URL:** `ws://localhost:8080/ws`
+**Local URL:** `ws://localhost:8080/ws`  
+**Live URL:** `wss://pub-sub-system.onrender.com/ws`
 
 **Client → Server Messages:**
 - `subscribe` - Subscribe to a topic
@@ -347,16 +371,21 @@ The Dockerfile uses a **multi-stage build** for optimization:
 
 2. **Runtime Stage**: Uses `eclipse-temurin:21-jre-alpine`
    - Minimal Alpine Linux image
+   - Installs `wget` for health checks
    - Only includes JRE (not full JDK)
    - Copies JAR from build stage
    - ~200MB final image size
+
+**Health Check:**
+- Checks `/health` endpoint every 30 seconds on port 8080
+- Works with all deployment platforms
 
 **Benefits:**
 - ✅ Works on any platform (Render, Railway, Heroku, etc.)
 - ✅ No need for local Maven wrapper files
 - ✅ Optimized for size (Alpine Linux)
 - ✅ Cached layers for faster rebuilds
-- ✅ Health check included
+- ✅ Dynamic port support with health check
 
 ---
 
