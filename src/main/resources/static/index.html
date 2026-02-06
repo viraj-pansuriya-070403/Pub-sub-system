@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pub/Sub System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        h2 {
+            color: #555;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button.danger {
+            background: #dc3545;
+        }
+        button.danger:hover {
+            background: #c82333;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #007bff;
+            background: white;
+        }
+        .log-entry.error {
+            border-left-color: #dc3545;
+        }
+        .log-entry.success {
+            border-left-color: #28a745;
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .status.connected {
+            background: #28a745;
+            color: white;
+        }
+        .status.disconnected {
+            background: #dc3545;
+            color: white;
+        }
+        .topic-list {
+            list-style: none;
+            padding: 0;
+        }
+        .topic-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 In-Memory Pub/Sub System</h1>
+    
+    <div class="container">
+        <!-- Admin Panel -->
+        <div class="panel">
+            <h2>📋 Admin Panel - Topic Management</h2>
+            <div>
+                <input type="text" id="topicName" placeholder="Topic name (e.g., orders)">
+                <button onclick="createTopic()">Create Topic</button>
+                <button onclick="loadTopics()">Refresh Topics</button>
+            </div>
+            <ul id="topicList" class="topic-list"></ul>
+        </div>
+
+        <!-- User Panel -->
+        <div class="panel">
+            <h2>👤 User Panel - Pub/Sub</h2>
+            <div>
+                <span class="status" id="wsStatus">Disconnected</span>
+                <button onclick="connectWebSocket()">Connect</button>
+                <button onclick="disconnectWebSocket()" class="danger">Disconnect</button>
+            </div>
+            
+            <h3>Subscribe</h3>
+            <input type="text" id="subTopic" placeholder="Topic name">
+            <input type="text" id="clientId" placeholder="Client ID (e.g., user1)" value="user1">
+            <input type="number" id="lastN" placeholder="Last N messages (optional)" min="0">
+            <button onclick="subscribe()">Subscribe</button>
+            <button onclick="unsubscribe()" class="danger">Unsubscribe</button>
+            
+            <h3>Publish</h3>
+            <input type="text" id="pubTopic" placeholder="Topic name">
+            <textarea id="payload" placeholder='{"order_id": "ORD-123", "amount": 99.5}' rows="3"></textarea>
+            <button onclick="publish()">Publish Message</button>
+            <button onclick="ping()">Ping</button>
+        </div>
+    </div>
+
+    <!-- Logs -->
+    <div class="panel" style="margin-top: 20px;">
+        <h2>📝 Activity Log</h2>
+        <button onclick="clearLog()">Clear Log</button>
+        <div id="log" class="log"></div>
+    </div>
+
+    <script>
+        let ws = null;
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            entry.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function updateStatus(connected) {
+            const status = document.getElementById('wsStatus');
+            status.textContent = connected ? 'Connected' : 'Disconnected';
+            status.className = connected ? 'status connected' : 'status disconnected';
+        }
+
+        function connectWebSocket() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                log('Already connected', 'info');
+                return;
+            }
+
+            ws = new WebSocket('ws://localhost:8080/ws');
+
+            ws.onopen = () => {
+                log('✅ WebSocket connected', 'success');
+                updateStatus(true);
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                log(`📨 Received: ${JSON.stringify(data, null, 2)}`, 'success');
+            };
+
+            ws.onerror = (error) => {
+                log(`❌ WebSocket error: ${error}`, 'error');
+            };
+
+            ws.onclose = () => {
+                log('🔌 WebSocket disconnected', 'info');
+                updateStatus(false);
+            };
+        }
+
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function sendMessage(message) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                log('❌ WebSocket not connected', 'error');
+                return;
+            }
+            ws.send(JSON.stringify(message));
+            log(`📤 Sent: ${JSON.stringify(message, null, 2)}`, 'info');
+        }
+
+        function subscribe() {
+            const topic = document.getElementById('subTopic').value;
+            const clientId = document.getElementById('clientId').value;
+            const lastN = document.getElementById('lastN').value;
+
+            if (!topic || !clientId) {
+                log('❌ Topic and Client ID are required', 'error');
+                return;
+            }
+
+            const message = {
+                type: 'subscribe',
+                topic: topic,
+                client_id: clientId,
+                request_id: generateUUID()
+            };
+
+            if (lastN) {
+                message.last_n = parseInt(lastN);
+            }
+
+            sendMessage(message);
+        }
+
+        function unsubscribe() {
+            const topic = document.getElementById('subTopic').value;
+            const clientId = document.getElementById('clientId').value;
+
+            if (!topic || !clientId) {
+                log('❌ Topic and Client ID are required', 'error');
+                return;
+            }
+
+            sendMessage({
+                type: 'unsubscribe',
+                topic: topic,
+                client_id: clientId,
+                request_id: generateUUID()
+            });
+        }
+
+        function publish() {
+            const topic = document.getElementById('pubTopic').value;
+            const payloadText = document.getElementById('payload').value;
+
+            if (!topic || !payloadText) {
+                log('❌ Topic and payload are required', 'error');
+                return;
+            }
+
+            let payload;
+            try {
+                payload = JSON.parse(payloadText);
+            } catch (e) {
+                payload = payloadText;
+            }
+
+            sendMessage({
+                type: 'publish',
+                topic: topic,
+                message: {
+                    id: generateUUID(),
+                    payload: payload
+                },
+                request_id: generateUUID()
+            });
+        }
+
+        function ping() {
+            sendMessage({
+                type: 'ping',
+                request_id: generateUUID()
+            });
+        }
+
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // Admin functions
+        async function createTopic() {
+            const name = document.getElementById('topicName').value;
+            if (!name) {
+                log('❌ Topic name is required', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/topics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                });
+                const data = await response.json();
+                log(`✅ Topic created: ${JSON.stringify(data)}`, 'success');
+                loadTopics();
+            } catch (error) {
+                log(`❌ Error creating topic: ${error}`, 'error');
+            }
+        }
+
+        async function deleteTopic(name) {
+            try {
+                const response = await fetch(`/topics/${name}`, { method: 'DELETE' });
+                const data = await response.json();
+                log(`✅ Topic deleted: ${JSON.stringify(data)}`, 'success');
+                loadTopics();
+            } catch (error) {
+                log(`❌ Error deleting topic: ${error}`, 'error');
+            }
+        }
+
+        async function loadTopics() {
+            try {
+                const response = await fetch('/topics');
+                const data = await response.json();
+                const list = document.getElementById('topicList');
+                list.innerHTML = '';
+                
+                if (data.topics.length === 0) {
+                    list.innerHTML = '<li class="topic-item">No topics yet</li>';
+                    return;
+                }
+
+                data.topics.forEach(topic => {
+                    const li = document.createElement('li');
+                    li.className = 'topic-item';
+                    li.innerHTML = `
+                        <span><strong>${topic.name}</strong> (${topic.subscribers} subscribers)</span>
+                        <button class="danger" onclick="deleteTopic('${topic.name}')">Delete</button>
+                    `;
+                    list.appendChild(li);
+                });
+            } catch (error) {
+                log(`❌ Error loading topics: ${error}`, 'error');
+            }
+        }
+
+        // Load topics on page load
+        loadTopics();
+    </script>
+</body>
+</html>
